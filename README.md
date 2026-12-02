@@ -10,7 +10,10 @@
 [![Code style: rustfmt](https://img.shields.io/badge/code_style-rustfmt-brightgreen.svg)](https://github.com/rust-lang/rustfmt)
 [![Lint: clippy](https://img.shields.io/badge/lint-clippy-blue.svg)](https://github.com/rust-lang/rust-clippy)
 [![Powered by Claude](https://img.shields.io/badge/powered_by-Claude-D97757.svg)](https://www.anthropic.com/claude)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://makeapullrequest.com)
+[![Status: end of life](https://img.shields.io/badge/status-end_of_life-red.svg)](#end-of-life-migrate-to-magi-rs)
+
+> [!CAUTION]
+> **Panoptico has reached end of life.** v1.1.2 is the last release. It only adds this notice; the code is the same as v1.1.1. No new features, bug fixes or security updates will follow. Its code review now lives in [**magi-rs**](https://github.com/BolivarTech/magi) as `magi-rs code-review`, which is actively maintained. If you use Panoptico, please plan your move. See [End of life: migrate to magi-rs](#end-of-life-migrate-to-magi-rs).
 
 **Automated AI code review for Pull Requests, powered by Claude.**
 
@@ -22,8 +25,44 @@ The name *Panoptico* is the Spanish form of **panopticon**, the institutional ar
 
 ---
 
+## End of life: migrate to magi-rs
+
+Panoptico is no longer developed. Both items on its roadmap (context retrieved from beyond the diff, and multi-perspective review through MAGI) ended up shipping in [magi-rs](https://github.com/BolivarTech/magi) (the Magi Agent), next to a review pipeline built the same way Panoptico's was. Two review tools doing the same job is one too many, so work continues in magi-rs alone.
+
+The repository, the crate on [crates.io](https://crates.io/crates/panoptico) and the [released binaries](https://github.com/BolivarTech/panoptico/releases) stay where they are, so existing pipelines keep working. They just won't get fixes.
+
+### What carries over
+
+| Panoptico | magi-rs |
+|---|---|
+| `panoptico review --base-ref origin/main` | `magi-rs code-review --base origin/main --head HEAD` (same merge-base diff as `git diff origin/main...HEAD`) |
+| `--json -o report.json` | `--output-format json -o report.json` |
+| Hunks with their file header, packed greedily into batches | The same, plus files reviewed whole are split at functions, structs and classes when they don't fit |
+| Hallucination guard: drops findings on files outside the diff | Drops findings that point outside the reviewed code, then asks a decision model whether each remaining one is a false positive |
+| One model reviews each batch | Three MAGI perspectives (Melchior, Balthasar, Caspar) judge each batch and vote, through [magi-core](https://github.com/BolivarTech/magi-core) |
+| Diff hunks only | The enclosing function or type of each change and the definitions of the names it uses travel with the batch |
+
+magi-rs also reviews things Panoptico never could: a single file or directory, one commit (`--commit`), a range between two commits (`--from`/`--to`) and uncommitted changes (`--uncommitted`).
+
+### Before you switch
+
+- **Providers.** magi-rs talks to Ollama (its default), any OpenAI-compatible endpoint and the Anthropic API. If your pipeline goes through Azure AI Foundry or AWS Bedrock, check [its configuration guide](https://github.com/BolivarTech/magi/blob/main/docs/configuration.md) first.
+- **PR comments.** magi-rs writes its report as text or JSON. It does not post inline comments to Azure DevOps, so publish the JSON report from your pipeline instead.
+- **Credentials.** `panoptico.toml` and its encrypted key blobs don't carry over. magi-rs reads keys from environment variables or from its own encrypted vault (`magi-rs vault set ...`), configured through `magi.toml`.
+
+### Where to start
+
+- Install: prebuilt binaries on the [magi-rs Releases page](https://github.com/BolivarTech/magi/releases), or [`magi-rs` on crates.io](https://crates.io/crates/magi-rs).
+- [`docs/code-review.md`](https://github.com/BolivarTech/magi/blob/main/docs/code-review.md): what `magi-rs code-review` reviews and sends, batching, context, the false-positive gate, the report and exit codes.
+- [`docs/headless.md`](https://github.com/BolivarTech/magi/blob/main/docs/headless.md): running magi-rs headless, in CI or from other programs.
+
+Everything below documents Panoptico as it stood at its last release.
+
+---
+
 ## Table of Contents
 
+- [End of life: migrate to magi-rs](#end-of-life-migrate-to-magi-rs)
 - [Code Privacy](#code-privacy)
 - [Features](#features)
 - [Architecture](#architecture)
@@ -603,7 +642,7 @@ See [`docs/App_Implementation_Report.md`](docs/App_Implementation_Report.md) for
 
 ## Known Issues
 
-The AI review may generate false positives (flagging correct code as problematic). The current false positive rate is estimated at ~30%. A [Semantic Review Pipeline](docs/panoptico-semantic.md) is planned to reduce this to <10% through four complementary strategies:
+The AI review may generate false positives (flagging correct code as problematic). The current false positive rate is estimated at ~30%. A Semantic Review Pipeline was planned to reduce this to <10% through the four strategies below. With Panoptico at end of life it will not be built here; [magi-rs](https://github.com/BolivarTech/magi) attacks the same problem with a false-positive gate and three-perspective consensus.
 
 | Strategy | Status | Description |
 |----------|--------|-------------|
@@ -618,7 +657,10 @@ Currently, `panoptico.exe` mitigates false positives via a **hallucination guard
 
 ## Roadmap
 
-Future versions will extend Panoptico's accuracy and depth of analysis through two complementary integrations.
+> [!NOTE]
+> **Superseded.** This roadmap was never built in Panoptico. Its goals (context beyond the diff, and MAGI consensus) shipped in [magi-rs](https://github.com/BolivarTech/magi) instead (see [End of life: migrate to magi-rs](#end-of-life-migrate-to-magi-rs)). The plan is kept below as a record.
+
+The plan was to extend Panoptico's accuracy and depth of analysis through two complementary integrations.
 
 ### RAG-augmented review
 
