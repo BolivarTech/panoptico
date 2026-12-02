@@ -1,11 +1,11 @@
 [package]
 name = "panoptico"
-version = "1.1.1"
+version = "1.1.2"
 edition = "2021"
 rust-version = "1.70"
 authors = ["Julian Bolivar"]
 license = "MIT OR Apache-2.0"
-description = "AI-powered code review CLI for Pull Requests using Claude"
+description = "End of life, use magi-rs instead. AI-powered code review CLI for Pull Requests using Claude"
 repository = "https://github.com/BolivarTech/panoptico"
 documentation = "https://docs.rs/panoptico"
 readme = "README.md"
